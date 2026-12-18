@@ -40,6 +40,7 @@ Commands:
   init       Write config.json for this device to the current directory
   ignore     Create an empty ignore.json in the current directory
   scan       Find cleanup candidates under the home path (minus ignore.json); writes result.json
+  setup      Install Homebrew if it is missing (macOS/Linux; -yes skips the installer's prompt)
   version    Print version information
 
 Flags:
@@ -76,6 +77,8 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return runIgnore(stdout)
 	case "scan":
 		return runScan(ctx, stdout, stderr)
+	case "setup":
+		return runSetup(ctx, flags.Args()[1:], stdin, stdout, stderr)
 	case "version":
 		return printVersion(stdout, info)
 	default:
