@@ -159,10 +159,10 @@ func TestInstallErrors(t *testing.T) {
 }
 
 func TestUpgradeSteps(t *testing.T) {
-	got := UpgradeSteps("/opt/homebrew/bin/brew", true)
+	got := UpgradeSteps("/opt/homebrew/bin/brew")
 	want := []string{
 		"/opt/homebrew/bin/brew update",
-		"/opt/homebrew/bin/brew upgrade --greedy",
+		"/opt/homebrew/bin/brew upgrade --greedy -y",
 		"/opt/homebrew/bin/brew autoremove",
 		"/opt/homebrew/bin/brew cleanup --prune=all",
 	}
@@ -173,13 +173,8 @@ func TestUpgradeSteps(t *testing.T) {
 		if c.String() != want[i] {
 			t.Errorf("step %d = %q, want %q", i, c, want[i])
 		}
-		if !slices.Equal(c.Env, []string{"HOMEBREW_NO_ASK=1"}) {
-			t.Errorf("step %d env = %v", i, c.Env)
-		}
-	}
-	for _, c := range UpgradeSteps("brew", false) {
 		if len(c.Env) != 0 {
-			t.Errorf("interactive step %q env = %v, want none", c, c.Env)
+			t.Errorf("step %d env = %v, want none", i, c.Env)
 		}
 	}
 }

@@ -13,10 +13,9 @@ import (
 
 // recordRuns returns a Runner that records each command line and fails on
 // the command whose first arg is failOn (empty: never fails).
-func recordRuns(ran, env *[]string, failOn string) brew.Runner {
+func recordRuns(ran *[]string, failOn string) brew.Runner {
 	return func(_ context.Context, c brew.Command) error {
 		*ran = append(*ran, c.String())
-		*env = c.Env
 		if c.Args[0] == failOn {
 			return errors.New("exit status 1")
 		}
@@ -25,45 +24,40 @@ func recordRuns(ran, env *[]string, failOn string) brew.Runner {
 }
 
 func TestUpgrade(t *testing.T) {
-	for _, yes := range []bool{false, true} {
-		installed := true
-		var ran, env []string
-		d := brewDeps{
-			sys:  brewHost("darwin", "/opt/homebrew/bin/brew", true, &installed),
-			euid: 501,
-			run:  recordRuns(&ran, &env, ""),
-		}
-		var stdout bytes.Buffer
-		if err := upgrade(t.Context(), &stdout, yes, d); err != nil {
-			t.Fatalf("yes=%v: error = %v", yes, err)
-		}
-		want := []string{
-			"/opt/homebrew/bin/brew update",
-			"/opt/homebrew/bin/brew upgrade --greedy",
-			"/opt/homebrew/bin/brew autoremove",
-			"/opt/homebrew/bin/brew cleanup --prune=all",
-		}
-		if !slices.Equal(ran, want) {
-			t.Errorf("yes=%v: ran %v, want %v", yes, ran, want)
-		}
-		if noAsk := slices.Contains(env, "HOMEBREW_NO_ASK=1"); noAsk != yes {
-			t.Errorf("yes=%v: env = %v", yes, env)
-		}
-		if out := stdout.String(); !strings.Contains(out, "[4/4]") || !strings.Contains(out, "up to date") {
-			t.Errorf("yes=%v: stdout = %q", yes, out)
-		}
+	installed := true
+	var ran []string
+	d := brewDeps{
+		sys:  brewHost("darwin", "/opt/homebrew/bin/brew", true, &installed),
+		euid: 501,
+		run:  recordRuns(&ran, ""),
+	}
+	var stdout bytes.Buffer
+	if err := upgrade(t.Context(), &stdout, d); err != nil {
+		t.Fatalf("error = %v", err)
+	}
+	want := []string{
+		"/opt/homebrew/bin/brew update",
+		"/opt/homebrew/bin/brew upgrade --greedy -y",
+		"/opt/homebrew/bin/brew autoremove",
+		"/opt/homebrew/bin/brew cleanup --prune=all",
+	}
+	if !slices.Equal(ran, want) {
+		t.Errorf("ran %v, want %v", ran, want)
+	}
+	if out := stdout.String(); !strings.Contains(out, "[4/4]") || !strings.Contains(out, "up to date") {
+		t.Errorf("stdout = %q", out)
 	}
 }
 
 func TestUpgradeUsesBrewOffPath(t *testing.T) {
 	installed := true
-	var ran, env []string
+	var ran []string
 	d := brewDeps{
 		sys:  brewHost("linux", "/home/linuxbrew/.linuxbrew/bin/brew", false, &installed),
 		euid: 1000,
-		run:  recordRuns(&ran, &env, ""),
+		run:  recordRuns(&ran, ""),
 	}
-	if err := upgrade(t.Context(), &bytes.Buffer{}, false, d); err != nil {
+	if err := upgrade(t.Context(), &bytes.Buffer{}, d); err != nil {
 		t.Fatalf("error = %v", err)
 	}
 	if len(ran) == 0 || !strings.HasPrefix(ran[0], "/home/linuxbrew/.linuxbrew/bin/brew ") {
@@ -73,14 +67,14 @@ func TestUpgradeUsesBrewOffPath(t *testing.T) {
 
 func TestUpgradeStopsAtFirstFailure(t *testing.T) {
 	installed := true
-	var ran, env []string
+	var ran []string
 	d := brewDeps{
 		sys:  brewHost("darwin", "/opt/homebrew/bin/brew", true, &installed),
 		euid: 501,
-		run:  recordRuns(&ran, &env, "upgrade"),
+		run:  recordRuns(&ran, "upgrade"),
 	}
 	var stdout bytes.Buffer
-	err := upgrade(t.Context(), &stdout, false, d)
+	err := upgrade(t.Context(), &stdout, d)
 	if err == nil || !strings.Contains(err.Error(), "brew upgrade failed") {
 		t.Fatalf("error = %v, want brew upgrade failed", err)
 	}
@@ -117,7 +111,7 @@ func TestUpgradeRefuses(t *testing.T) {
 				euid: tt.euid,
 				run:  never,
 			}
-			err := upgrade(t.Context(), &bytes.Buffer{}, false, d)
+			err := upgrade(t.Context(), &bytes.Buffer{}, d)
 			switch {
 			case tt.want != nil && !errors.Is(err, tt.want):
 				t.Errorf("error = %v, want %v", err, tt.want)

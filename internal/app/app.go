@@ -41,7 +41,7 @@ Commands:
   ignore     Create an empty ignore.json in the current directory
   scan       Find cleanup candidates under the home path (minus ignore.json); writes result.json
   setup      Install Homebrew if it is missing (macOS/Linux; -yes skips the installer's prompt)
-  upgrade    Update Homebrew and upgrade all packages, then autoremove and clean up (-yes skips brew's prompt)
+  upgrade    Update Homebrew and upgrade all packages without asking, then autoremove and clean up
   version    Print version information
 
 Flags:

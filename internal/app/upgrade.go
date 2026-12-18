@@ -13,19 +13,18 @@ import (
 )
 
 // runUpgrade implements `cln upgrade`: Homebrew maintenance (update, upgrade
-// everything, autoremove, cleanup). It does not need `cln init` and never
-// touches the working directory.
+// everything without asking, autoremove, cleanup). It takes no flags, does not
+// need `cln init` and never touches the working directory.
 func runUpgrade(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("cln upgrade", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	yes := flags.Bool("yes", false, "upgrade without brew's confirmation prompt")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
 		return ErrUsage
 	}
-	return upgrade(ctx, stdout, *yes, brewDeps{
+	return upgrade(ctx, stdout, brewDeps{
 		sys:  brew.HostSystem(runtime.GOOS),
 		euid: os.Geteuid(),
 		run:  brew.NewExec(stdin, stdout, stderr),
@@ -34,7 +33,7 @@ func runUpgrade(ctx context.Context, args []string, stdin io.Reader, stdout, std
 
 // upgrade is runUpgrade with the host dependencies injected. It stops at the
 // first failing step, like `a && b && c` in a shell.
-func upgrade(ctx context.Context, stdout io.Writer, yes bool, d brewDeps) error {
+func upgrade(ctx context.Context, stdout io.Writer, d brewDeps) error {
 	if err := brew.Supported(d.sys.GOOS); err != nil {
 		return err
 	}
@@ -47,7 +46,7 @@ func upgrade(ctx context.Context, stdout io.Writer, yes bool, d brewDeps) error 
 	}
 
 	p := printer{w: stdout}
-	steps := brew.UpgradeSteps(path, yes)
+	steps := brew.UpgradeSteps(path)
 	for i, step := range steps {
 		p.printf("==> [%d/%d] %s\n", i+1, len(steps), step)
 		if p.err != nil {

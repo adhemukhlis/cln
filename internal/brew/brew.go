@@ -130,22 +130,18 @@ var ErrNotInstalled = errors.New("homebrew is not installed; run: cln setup")
 
 // UpgradeSteps returns the maintenance commands, in order: refresh the
 // package index, upgrade everything (casks that update themselves included),
-// then drop unused dependencies and old versions. With noninteractive set,
-// HOMEBREW_NO_ASK skips brew's confirmation; older brews ignore it.
-func UpgradeSteps(brewPath string, noninteractive bool) []Command {
-	var env []string
-	if noninteractive {
-		env = []string{"HOMEBREW_NO_ASK=1"}
-	}
+// then drop unused dependencies and old versions. The upgrade always passes
+// -y, so brew never stops to ask for confirmation.
+func UpgradeSteps(brewPath string) []Command {
 	steps := [][]string{
 		{"update"},
-		{"upgrade", "--greedy"},
+		{"upgrade", "--greedy", "-y"},
 		{"autoremove"},
 		{"cleanup", "--prune=all"},
 	}
 	cmds := make([]Command, 0, len(steps))
 	for _, args := range steps {
-		cmds = append(cmds, Command{Path: brewPath, Args: args, Env: env})
+		cmds = append(cmds, Command{Path: brewPath, Args: args})
 	}
 	return cmds
 }
