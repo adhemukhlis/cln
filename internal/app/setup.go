@@ -11,8 +11,8 @@ import (
 	"github.com/adhemukhlis/cln/internal/brew"
 )
 
-// setupDeps are the host dependencies of `cln setup`, injected for tests.
-type setupDeps struct {
+// brewDeps are the host dependencies of `cln setup` and `cln upgrade`, injected for tests.
+type brewDeps struct {
 	sys   brew.System
 	euid  int
 	dir   string // Where the install script is saved while it runs.
@@ -32,7 +32,7 @@ func runSetup(ctx context.Context, args []string, stdin io.Reader, stdout, stder
 		}
 		return ErrUsage
 	}
-	return setup(ctx, stdout, *yes, setupDeps{
+	return setup(ctx, stdout, *yes, brewDeps{
 		sys:   brew.HostSystem(runtime.GOOS),
 		euid:  os.Geteuid(),
 		dir:   os.TempDir(),
@@ -42,7 +42,7 @@ func runSetup(ctx context.Context, args []string, stdin io.Reader, stdout, stder
 }
 
 // setup is runSetup with the host dependencies injected.
-func setup(ctx context.Context, stdout io.Writer, yes bool, d setupDeps) error {
+func setup(ctx context.Context, stdout io.Writer, yes bool, d brewDeps) error {
 	if err := brew.Supported(d.sys.GOOS); err != nil {
 		return err
 	}

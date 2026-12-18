@@ -158,6 +158,32 @@ func TestInstallErrors(t *testing.T) {
 	assertEmptyDir(t, dir)
 }
 
+func TestUpgradeSteps(t *testing.T) {
+	got := UpgradeSteps("/opt/homebrew/bin/brew", true)
+	want := []string{
+		"/opt/homebrew/bin/brew update",
+		"/opt/homebrew/bin/brew upgrade --greedy",
+		"/opt/homebrew/bin/brew autoremove",
+		"/opt/homebrew/bin/brew cleanup --prune=all",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %d steps, want %d", len(got), len(want))
+	}
+	for i, c := range got {
+		if c.String() != want[i] {
+			t.Errorf("step %d = %q, want %q", i, c, want[i])
+		}
+		if !slices.Equal(c.Env, []string{"HOMEBREW_NO_ASK=1"}) {
+			t.Errorf("step %d env = %v", i, c.Env)
+		}
+	}
+	for _, c := range UpgradeSteps("brew", false) {
+		if len(c.Env) != 0 {
+			t.Errorf("interactive step %q env = %v, want none", c, c.Env)
+		}
+	}
+}
+
 func TestFetch(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/missing" {

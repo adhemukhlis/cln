@@ -41,6 +41,7 @@ Commands:
   ignore     Create an empty ignore.json in the current directory
   scan       Find cleanup candidates under the home path (minus ignore.json); writes result.json
   setup      Install Homebrew if it is missing (macOS/Linux; -yes skips the installer's prompt)
+  upgrade    Update Homebrew and upgrade all packages, then autoremove and clean up (-yes skips brew's prompt)
   version    Print version information
 
 Flags:
@@ -79,6 +80,8 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return runScan(ctx, stdout, stderr)
 	case "setup":
 		return runSetup(ctx, flags.Args()[1:], stdin, stdout, stderr)
+	case "upgrade":
+		return runUpgrade(ctx, flags.Args()[1:], stdin, stdout, stderr)
 	case "version":
 		return printVersion(stdout, info)
 	default:

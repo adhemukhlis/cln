@@ -30,7 +30,7 @@ func fakeFetch(context.Context, string) ([]byte, error) { return []byte("echo hi
 func TestSetupAlreadyInstalled(t *testing.T) {
 	installed := true
 	ran := false
-	d := setupDeps{
+	d := brewDeps{
 		sys:   brewHost("darwin", "/opt/homebrew/bin/brew", true, &installed),
 		euid:  0, // Even as root: nothing to install, so nothing to refuse.
 		dir:   t.TempDir(),
@@ -55,7 +55,7 @@ func TestSetupAlreadyInstalled(t *testing.T) {
 func TestSetupInstalls(t *testing.T) {
 	installed := false
 	var got brew.Command
-	d := setupDeps{
+	d := brewDeps{
 		sys:   brewHost("darwin", "/opt/homebrew/bin/brew", false, &installed),
 		euid:  501,
 		dir:   t.TempDir(),
@@ -102,7 +102,7 @@ func TestSetupRefuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			d := setupDeps{
+			d := brewDeps{
 				sys:   brewHost(tt.goos, "/opt/homebrew/bin/brew", false, &installed),
 				euid:  tt.euid,
 				dir:   t.TempDir(),
@@ -119,7 +119,7 @@ func TestSetupRefuses(t *testing.T) {
 
 func TestSetupInstallerLeavesNoBrew(t *testing.T) {
 	installed := false
-	d := setupDeps{
+	d := brewDeps{
 		sys:   brewHost("linux", "/home/linuxbrew/.linuxbrew/bin/brew", false, &installed),
 		euid:  1000,
 		dir:   t.TempDir(),
